@@ -37,7 +37,7 @@
       "$date": {
         "$time": {
           ".read": "auth != null && auth.provider === 'anonymous' && data.child('uid').val() === auth.uid",
-          ".write": "auth != null && (auth.token.email === 'wignercordeiropedroso@gmail.com' || auth.provider === 'anonymous') && $date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && $time.matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('criadoEm').val() === root.child('appointments').child($date).child($time).child('criadoEm').val() && root.child('appointments').child($date).child($time).child('uid').val() === auth.uid)",
+      ".write": "auth != null && (auth.token.email === 'wignercordeiropedroso@gmail.com' || auth.provider === 'anonymous') && $date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && $time.matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('criadoEm').val() === root.child('appointments').child($date).child($time).child('criadoEm').val() && root.child('appointments').child($date).child($time).child('uid').val() === auth.uid",
           ".validate": "newData.hasChildren(['uid', 'criadoEm']) && newData.child('uid').isString() && newData.child('criadoEm').isNumber()"
         }
       }
