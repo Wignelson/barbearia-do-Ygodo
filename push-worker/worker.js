@@ -150,8 +150,8 @@ export default {
         if (await env.PUSH_KV.get(sentKey)) return json({ sent: true, duplicate: true }, 200, origin);
         const [year, month, day] = date.split("-");
         const delivery = await sendToBarber(env, {
-          title: "Novo pedido de horário",
-          body: "Novo pedido para " + day + "/" + month + " às " + time + ". Toque para abrir o painel.",
+          title: "Horário agendado",
+          body: "Um cliente agendou para " + day + "/" + month + " às " + time + ". Toque para abrir o painel.",
           url: "https://barbeariadoygodo.com.br/admin.html"
         });
         if (!delivery.ok) return json({ error: "push-delivery-failed" }, delivery.status, origin);
