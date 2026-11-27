@@ -1,8 +1,8 @@
-import { BARBER_WHATSAPP, firebaseConfig } from "./firebase-config.js";
+import { BARBER_WHATSAPP, firebaseConfig, PUSH_API_URL } from "./firebase-config.js";
 import { createCalendar, toKey } from "./calendar.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const SLOT_MINUTES = 30;
 const OPEN_DEFAULT = "10:00";
@@ -271,6 +271,8 @@ bookingForm.addEventListener("submit", async (e) => {
     const service = servicos[selectedServico];
     const duration = Number(service?.duracaoMinutos || 30);
     const count = Math.max(1, Math.ceil(duration / SLOT_MINUTES));
+    const criadoEm = Date.now();
+    const uid = auth.currentUser.uid;
     const occupiedTimes = Array.from({ length: count }, (_, index) =>
       paraHHMM(paraMinutos(selectedSlot) + index * SLOT_MINUTES)
     );
@@ -282,7 +284,8 @@ bookingForm.addEventListener("submit", async (e) => {
       servico: service.nome,
       servicoId: selectedServico,
       duracaoMinutos: duration,
-      criadoEm: Date.now(),
+      criadoEm,
+      uid,
       horarios: occupiedTimes
     };
     occupiedTimes.forEach((time, index) => {
@@ -290,6 +293,20 @@ bookingForm.addEventListener("submit", async (e) => {
       if (index > 0) writes[`appointments/${selectedDateKey}/${time}`] = { principal: selectedSlot };
     });
     await update(ref(db), writes);
+
+    if (PUSH_API_URL) {
+      try {
+        await set(ref(db, `pushProofs/${selectedDateKey}/${selectedSlot}`), { uid, criadoEm });
+        const idToken = await auth.currentUser.getIdToken();
+        await fetch(`${PUSH_API_URL}/api/notify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({ date: selectedDateKey, time: selectedSlot })
+        });
+      } catch (pushError) {
+        console.error("Agendamento salvo, mas o aviso ao barbeiro não foi enviado:", pushError);
+      }
+    }
 
     formSection.hidden = true;
     slotsSection.hidden = true;

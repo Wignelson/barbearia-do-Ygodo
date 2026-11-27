@@ -1,0 +1,6 @@
+# Keep personal curriculum documents out of the website repository.
+/Curriculo_*.docx
+/Curriculo_*.pdf
+/.firebase/
+/functions/node_modules/
+/functions/.env*

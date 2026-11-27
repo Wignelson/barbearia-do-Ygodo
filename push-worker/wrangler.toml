@@ -1,0 +1,13 @@
+name = "barbearia-alertas"
+main = "worker.js"
+compatibility_date = "2026-11-27"
+
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "787f42380c804eecbba121cc77b256de"
+
+[vars]
+FIREBASE_API_KEY = "AIzaSyBOS6khjcNOM8hAO5yOCA6GchVqQh3dC-A"
+FIREBASE_DATABASE_URL = "https://barbearia-agendamento-e071c-default-rtdb.firebaseio.com"
+BARBER_EMAIL = "wignercordeiropedroso@gmail.com"
+ALLOWED_ORIGIN = "https://barbeariadoygodo.com.br"

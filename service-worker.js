@@ -5,14 +5,18 @@ self.addEventListener("push", (event) => {
     body: dados.body || "Um cliente marcou um horário.",
     icon: "./img/favicon.svg",
     badge: "./img/favicon.svg",
-    data: { url: "./admin.html" }
+    data: { url: dados.url || "./admin.html" }
   }));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
-    for (const janela of janelas) if ("focus" in janela) return janela.focus();
-    return clients.openWindow(event.notification.data?.url || "./admin.html");
+  const destino = new URL(event.notification.data?.url || "./admin.html", self.registration.scope).href;
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (janelas) => {
+    for (const janela of janelas) {
+      if ("navigate" in janela) await janela.navigate(destino);
+      if ("focus" in janela) return janela.focus();
+    }
+    return clients.openWindow(destino);
   }));
 });

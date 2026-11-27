@@ -464,6 +464,21 @@ h2 {
   color: var(--vinho-claro);
 }
 
+.admin-notificacoes {
+  display: grid;
+  gap: 8px;
+  margin: -16px 0 20px;
+}
+
+.admin-notificacao {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--texto);
+  background: rgba(201, 162, 39, 0.12);
+  border-left: 3px solid var(--dourado);
+  border-radius: 3px;
+}
+
 .agendamento-card {
   display: flex;
   align-items: center;

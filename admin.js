@@ -1,4 +1,4 @@
-import { firebaseConfig, ADMIN_EMAIL } from "./firebase-config.js";
+import { firebaseConfig, ADMIN_EMAIL, PUSH_API_URL } from "./firebase-config.js";
 import { createCalendar, toKey } from "./calendar.js";
 import { reservarHorarios, ajustarDuracaoAgendamento } from "./schedule.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -44,6 +44,8 @@ const painelSection = document.getElementById("painel-section");
 const loginForm = document.getElementById("login-form");
 const loginErro = document.getElementById("login-erro");
 const sairBtn = document.getElementById("sair-painel");
+const ativarAlertasBtn = document.getElementById("ativar-alertas");
+const alertasStatus = document.getElementById("admin-alertas-status");
 const notificacoesEl = document.getElementById("admin-notificacoes");
 
 const duracoesGrid = document.getElementById("duracoes-grid");
@@ -161,6 +163,73 @@ loginForm.addEventListener("submit", async (e) => {
 });
 
 sairBtn.addEventListener("click", () => signOut(auth));
+
+function decodificarChavePush(chave) {
+  const base64 = chave.replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+  return Uint8Array.from(bytes, (caractere) => caractere.charCodeAt(0));
+}
+
+ativarAlertasBtn.addEventListener("click", async () => {
+  if (!PUSH_API_URL) {
+    alertasStatus.textContent = "O serviço de envio ainda precisa ser conectado.";
+    return;
+  }
+
+  const estaNoIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const estaInstalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (estaNoIOS && !estaInstalado) {
+    alertasStatus.textContent = "No iPhone, adicione o painel à Tela de Início, abra pelo ícone e tente novamente.";
+    return;
+  }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    alertasStatus.textContent = "Este navegador não oferece suporte a notificações web.";
+    return;
+  }
+  if (auth.currentUser?.email !== ADMIN_EMAIL) {
+    alertasStatus.textContent = "Entre na conta do barbeiro antes de ativar as notificações.";
+    return;
+  }
+
+  ativarAlertasBtn.disabled = true;
+  alertasStatus.textContent = "Ativando notificações...";
+  try {
+    const permissao = await Notification.requestPermission();
+    if (permissao !== "granted") throw new Error("notification-permission-denied");
+
+    const registro = await navigator.serviceWorker.register("./service-worker.js");
+    await navigator.serviceWorker.ready;
+    const chaveResponse = await fetch(`${PUSH_API_URL}/api/vapid-public-key`);
+    if (!chaveResponse.ok) throw new Error("push-public-key-unavailable");
+    const { publicKey } = await chaveResponse.json();
+    let inscricao = await registro.pushManager.getSubscription();
+    if (!inscricao) {
+      inscricao = await registro.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodificarChavePush(publicKey)
+      });
+    }
+
+    const idToken = await auth.currentUser.getIdToken();
+    const resposta = await fetch(`${PUSH_API_URL}/api/subscribe`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ subscription: inscricao.toJSON() })
+    });
+    if (!resposta.ok) throw new Error("push-subscription-rejected");
+    const resultado = await resposta.json();
+    alertasStatus.textContent = resultado.testSent
+      ? "Ativado! Um aviso de teste foi enviado para este celular."
+      : "O celular foi cadastrado, mas o aviso de teste não chegou. Confira a permissão de notificações.";
+  } catch (error) {
+    console.error("Falha ao ativar notificações:", error);
+    alertasStatus.textContent = error.message === "notification-permission-denied"
+      ? "Permita notificações nas configurações do iPhone para receber avisos."
+      : "Não foi possível ativar. Confira a conexão com o serviço e tente novamente.";
+  } finally {
+    ativarAlertasBtn.disabled = false;
+  }
+});
 
 function entrarNoPainel() {
   loginSection.hidden = true;
@@ -566,6 +635,7 @@ cancelarHorarioBtn.addEventListener("click", async () => {
     remocoes[`appointments/${dataSelecionada}/${h}`] = null;
     remocoes[`bookedSlots/${dataSelecionada}/${h}`] = null;
   });
+  remocoes[`pushProofs/${dataSelecionada}/${completo.horarioPrincipal}`] = null;
   await update(ref(db), remocoes);
 
   slotAcaoSection.hidden = true;
