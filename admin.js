@@ -101,6 +101,13 @@ function formatarDataExtenso(key) {
   });
 }
 
+function telefoneWhatsAppCliente(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) return digits;
+  return "";
+}
+
 function paraMinutos(hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
@@ -767,6 +774,32 @@ function renderizarListaAgendamentos(dateKey) {
     servico.textContent = `${item.servico || "Serviço"} (${item.duracaoMinutos || 30} min)`;
     info.append(nome, telefone, servico);
     card.append(hora, info);
+    const acoes = document.createElement("div");
+    acoes.className = "agendamento-card__acoes";
+    const lembreteLink = document.createElement("a");
+    lembreteLink.className = "agendamento-card__lembrete";
+    lembreteLink.textContent = "Enviar lembrete";
+    const telefoneWhatsApp = telefoneWhatsAppCliente(item.telefone);
+    if (telefoneWhatsApp) {
+      const mensagemLembrete = [
+        `Olá, ${item.nome || "tudo bem"}! Passando para lembrar do seu horário na Barbearia do Ygodo.`,
+        "",
+        `Serviço: ${item.servico || "Atendimento"}`,
+        `Data: ${formatarDataExtenso(dateKey)}`,
+        `Horário: ${horario}`,
+        "",
+        "Esperamos você!",
+        "YGODO"
+      ].join("\n");
+      lembreteLink.href = `https://wa.me/${telefoneWhatsApp}?text=${encodeURIComponent(mensagemLembrete)}`;
+      lembreteLink.target = "_blank";
+      lembreteLink.rel = "noopener noreferrer";
+    } else {
+      lembreteLink.href = "#";
+      lembreteLink.setAttribute("aria-disabled", "true");
+      lembreteLink.title = "O telefone deste cliente não parece válido.";
+      lembreteLink.addEventListener("click", (event) => event.preventDefault());
+    }
     const cancelarBtn = document.createElement("button");
     cancelarBtn.type = "button";
     cancelarBtn.className = "agendamento-card__cancelar";
@@ -782,7 +815,8 @@ function renderizarListaAgendamentos(dateKey) {
       await update(ref(db), remocoes);
       carregarGradeDoDia(dateKey);
     });
-    card.appendChild(cancelarBtn);
+    acoes.append(lembreteLink, cancelarBtn);
+    card.appendChild(acoes);
     listaAgendamentos.appendChild(card);
   });
 }

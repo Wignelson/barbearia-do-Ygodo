@@ -1,0 +1,38 @@
+.agendamento-card__acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.agendamento-card__lembrete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--dourado);
+  border-radius: 4px;
+  color: var(--dourado-claro);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.agendamento-card__lembrete:hover {
+  background: rgba(201, 162, 39, 0.12);
+}
+
+.agendamento-card__lembrete[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+  .agendamento-card__acoes {
+    width: calc(100% - 66px);
+    margin-left: 66px;
+    flex-wrap: wrap;
+  }
+}
